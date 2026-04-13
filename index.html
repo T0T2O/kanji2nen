@@ -6,78 +6,138 @@
     <title>2年生 漢字50問テスト</title>
     <style>
         :root { --primary: #4a90e2; --success: #48bb78; --error: #f56565; }
-        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 10px; margin: 0; touch-action: manipulation; }
+        body { font-family: "Hiragino Maru Gothic ProN", sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 10px; margin: 0; touch-action: manipulation; }
         #app { background: white; padding: 1.5rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 700px; }
-        .progress { font-size: 1rem; color: #666; margin-bottom: 10px; }
-        .quiz-container { display: flex; flex-direction: row-reverse; gap: 15px; margin-top: 10px; align-items: flex-start; justify-content: center; }
-        .question-box { writing-mode: vertical-rl; font-size: 2.2rem; border: 2px solid #ddd; padding: 15px; border-radius: 10px; height: 320px; display: flex; align-items: center; background: #fffaf0; }
-        .target { color: var(--primary); border: 2px dashed #aaa; padding: 2px; margin: 5px 0; min-height: 1.2em; display: inline-block; }
+        .progress { font-size: 1.2rem; color: #666; margin-bottom: 10px; font-weight: bold; }
+        
+        .quiz-container { display: flex; flex-direction: row-reverse; gap: 20px; margin-top: 10px; align-items: flex-start; justify-content: center; }
+        
+        /* 問題文：右側に縦書き */
+        .question-box { 
+            writing-mode: vertical-rl; 
+            font-size: 2.5rem; 
+            border: 3px solid #4a5568; 
+            padding: 20px 10px; 
+            border-radius: 10px; 
+            height: 380px; 
+            background: #fffaf0; 
+            line-height: 1.5;
+            letter-spacing: 0.1em;
+        }
+        /* 書き込む場所の読みがなを強調 */
+        .yomi { color: var(--error); font-size: 1.8rem; font-weight: bold; }
+
+        /* 左側：書き込みエリア */
         .canvas-area { flex-grow: 1; display: flex; flex-direction: column; align-items: center; }
-        canvas { border: 3px solid #333; border-radius: 10px; background: #fff; cursor: crosshair; width: 280px; height: 280px; touch-action: none; }
-        .controls { margin-top: 15px; display: flex; gap: 8px; }
-        button { padding: 12px 18px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        canvas { border: 3px solid #333; border-radius: 10px; background: #fff; width: 280px; height: 280px; touch-action: none; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
+        
+        /* 答え合わせ画面の大きな文字 */
+        #answer-display { font-size: 8rem; color: var(--error); font-weight: bold; margin: 10px 0; height: 280px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--error); border-radius: 10px; width: 280px; background: #fff; }
+        
+        .controls { margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
+        button { padding: 15px 25px; font-size: 1.2rem; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.2s; box-shadow: 0 4px #ccc; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+        
         .btn-clear { background: #cbd5e0; color: #333; }
-        .btn-check { background: var(--primary); color: white; }
-        .btn-next { background: var(--success); color: white; }
-        #feedback { font-size: 1.5rem; font-weight: bold; margin-top: 15px; height: 1.6em; }
-        .correct { color: var(--success); }
-        .incorrect { color: var(--error); }
+        .btn-show { background: var(--primary); color: white; width: 100%; font-size: 1.5rem; }
+        .btn-ok { background: var(--success); color: white; flex: 1; font-size: 2rem; }
+        .btn-ng { background: var(--error); color: white; flex: 1; font-size: 2rem; }
+        
         .hidden { display: none; }
         #result-view { text-align: center; }
-        .result-item { text-align: left; border-bottom: 1px solid #eee; padding: 8px; font-size: 0.9rem; }
+        .result-item { text-align: left; border-bottom: 1px solid #eee; padding: 10px; font-size: 1.1rem; }
     </style>
 </head>
 <body>
 
 <div id="app">
     <div id="quiz-view">
-        <div class="progress">第 <span id="current-q">1</span> / 50 問</div>
+        <div class="progress">だい <span id="current-q">1</span> / 50 もん</div>
         <div class="quiz-container">
             <div class="question-box" id="question-text"></div>
+            
             <div class="canvas-area">
                 <canvas id="canvas" width="280" height="280"></canvas>
+                <div id="answer-display" class="hidden"></div>
+                
                 <div class="controls">
-                    <button class="btn-clear" onclick="clearCanvas()">消す</button>
-                    <button class="btn-check" id="check-btn" onclick="checkAnswer()">判定！</button>
-                    <button class="btn-next hidden" id="next-btn" onclick="nextQuestion()">次へ</button>
+                    <button class="btn-clear" id="clear-btn" onclick="clearCanvas()">けす</button>
+                    <button class="btn-show" id="show-btn" onclick="showAnswer()">こたえをみる</button>
+                    <div id="judge-btns" class="hidden" style="display:flex; width:100%; gap:10px;">
+                        <button class="btn-ok" onclick="handleJudge(true)">〇</button>
+                        <button class="btn-ng" onclick="handleJudge(false)">×</button>
+                    </div>
                 </div>
             </div>
         </div>
-        <div id="feedback"></div>
     </div>
 
     <div id="result-view" class="hidden">
-        <h2>テスト結果</h2>
+        <h2>テストけっか</h2>
         <h1 id="score-display">0 / 50点</h1>
         <div id="wrong-list"></div>
-        <button class="btn-check" style="margin-top:20px" onclick="location.reload()">もう一度</button>
+        <button class="btn-show" style="margin-top:20px" onclick="location.reload()">もういちど やる</button>
     </div>
 </div>
 
 <script>
+    // 問題データ（q:問題文, a:答え, r:書き込む漢字の読み）
     const questions = [
-        { q: "青い（□）", a: "空" }, { q: "（□）をかく", a: "図" }, { q: "（□）にあう", a: "友" },
-        { q: "（□）をよむ", a: "本" }, { q: "（□）をあける", a: "門" }, { q: "（□）をいう", a: "話" },
-        { q: "（□）をかく", a: "字" }, { q: "お（□）さん", a: "父" }, { q: "お（□）さん", a: "母" },
-        { q: "（□）をだす", a: "声" }, { q: "（□）にいく", a: "園" }, { q: "（□）いみち", a: "遠" },
-        { q: "（□）いとり", a: "黄" }, { q: "（□）いねこ", a: "黒" }, { q: "（□）をおしえる", a: "数" },
-        { q: "（□）をあわせる", a: "心" }, { q: "（□）のなか", a: "家" }, { q: "（□）をきる", a: "紙" },
-        { q: "（□）にすむ", a: "町" }, { q: "（□）がふる", a: "雪" }, { q: "（□）のした", a: "星" },
-        { q: "（□）をみる", a: "顔" }, { q: "（□）をたべる", a: "肉" }, { q: "（□）がさく", a: "花" },
-        { q: "（□）にいく", a: "海" }, { q: "（□）にのる", a: "船" }, { q: "（□）にのる", a: "車" },
-        { q: "（□）にきく", a: "耳" }, { q: "（□）をおもう", a: "春" }, { q: "（□）のうみ", a: "夏" },
-        { q: "（□）のやま", a: "秋" }, { q: "（□）のゆき", a: "冬" }, { q: "（□）をかう", a: "牛" },
-        { q: "（□）がはしる", a: "馬" }, { q: "（□）をかく", a: "絵" }, { q: "（□）をひく", a: "弓" },
-        { q: "（□）がひろい", a: "野" }, { q: "（□）をあるく", a: "道" }, { q: "（□）をわたる", a: "橋" },
-        { q: "（□）のなまえ", a: "国" }, { q: "（□）をよむ", a: "読" }, { q: "（□）をかく", a: "書" },
-        { q: "（□）にでる", a: "外" }, { q: "（□）にはいる", a: "中" }, { q: "（□）をたべる", a: "食" },
-        { q: "（□）をのむ", a: "飲" }, { q: "（□）にくる", a: "来" }, { q: "（□）をみる", a: "見" },
-        { q: "（□）をきく", a: "聞" }, { q: "（□）をだす", a: "出" }
+        { q: "青い（<span class='yomi'>そら</span>）", a: "空" },
+        { q: "（<span class='yomi'>ず</span>）を かく", a: "図" },
+        { q: "（<span class='yomi'>とも</span>）に あう", a: "友" },
+        { q: "（<span class='yomi'>ほん</span>）を よむ", a: "本" },
+        { q: "（<span class='yomi'>もん</span>）を あける", a: "門" },
+        { q: "（<span class='yomi'>はなし</span>）を いう", a: "話" },
+        { q: "（<span class='yomi'>じ</span>）を かく", a: "字" },
+        { q: "お（<span class='yomi'>ちち</span>）さん", a: "父" },
+        { q: "お（<span class='yomi'>はは</span>）さん", a: "母" },
+        { q: "（<span class='yomi'>こえ</span>）を だす", a: "声" },
+        { q: "（<span class='yomi'>えん</span>）に いく", a: "園" },
+        { q: "（<span class='yomi'>とお</span>）い みち", a: "遠" },
+        { q: "（<span class='yomi'>き</span>）いろい とり", a: "黄" },
+        { q: "（<span class='yomi'>くろ</span>）い ねこ", a: "黒" },
+        { q: "（<span class='yomi'>かず</span>）をおしえる", a: "数" },
+        { q: "（<span class='yomi'>こころ</span>）をあわせる", a: "心" },
+        { q: "（<span class='yomi'>いえ</span>）の なか", a: "家" },
+        { q: "（<span class='yomi'>かみ</span>）を きる", a: "紙" },
+        { q: "（<span class='yomi'>まち</span>）に すむ", a: "町" },
+        { q: "（<span class='yomi'>ゆき</span>）が ふる", a: "雪" },
+        { q: "（<span class='yomi'>ほし</span>）の した", a: "星" },
+        { q: "（<span class='yomi'>かお</span>）を みる", a: "顔" },
+        { q: "（<span class='yomi'>にく</span>）を たべる", a: "肉" },
+        { q: "（<span class='yomi'>はな</span>）が さく", a: "花" },
+        { q: "（<span class='yomi'>うみ</span>）に いく", a: "海" },
+        { q: "（<span class='yomi'>ふね</span>）に のる", a: "船" },
+        { q: "（<span class='yomi'>くるま</span>）に のる", a: "車" },
+        { q: "（<span class='yomi'>みみ</span>）に きく", a: "耳" },
+        { q: "（<span class='yomi'>はる</span>）をおもう", a: "春" },
+        { q: "（<span class='yomi'>なつ</span>）の うみ", a: "夏" },
+        { q: "（<span class='yomi'>あき</span>）の やま", a: "秋" },
+        { q: "（<span class='yomi'>ふゆ</span>）の ゆき", a: "冬" },
+        { q: "（<span class='yomi'>うし</span>）を かう", a: "牛" },
+        { q: "（<span class='yomi'>うま</span>）が はしる", a: "馬" },
+        { q: "（<span class='yomi'>え</span>）を かく", a: "絵" },
+        { q: "（<span class='yomi'>ゆみ</span>）を ひく", a: "弓" },
+        { q: "（<span class='yomi'>の</span>）が ひろい", a: "野" },
+        { q: "（<span class='yomi'>みち</span>）を あるく", a: "道" },
+        { q: "（<span class='yomi'>はし</span>）を わたる", a: "橋" },
+        { q: "（<span class='yomi'>くに</span>）の なまえ", a: "国" },
+        { q: "（<span class='yomi'>よ</span>）む", a: "読" },
+        { q: "（<span class='yomi'>か</span>）く", a: "書" },
+        { q: "（<span class='yomi'>そと</span>）に でる", a: "外" },
+        { q: "（<span class='yomi'>なか</span>）に はいる", a: "中" },
+        { q: "（<span class='yomi'>た</span>）べる", a: "食" },
+        { q: "（<span class='yomi'>の</span>）む", a: "飲" },
+        { q: "（<span class='yomi'>く</span>）る", a: "来" },
+        { q: "（<span class='yomi'>み</span>）る", a: "見" },
+        { q: "（<span class='yomi'>き</span>）く", a: "聞" },
+        { q: "（<span class='yomi'>だ</span>）す", a: "出" }
     ];
 
-    let currentIndex = 0, score = 0, wrongAnswers = [], strokes = [], isDrawing = false;
+    let currentIndex = 0, score = 0, wrongAnswers = [], isDrawing = false;
     const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d');
-    ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.strokeStyle = '#333';
+    ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.strokeStyle = '#333';
 
     function getPos(e) {
         const rect = canvas.getBoundingClientRect();
@@ -85,24 +145,8 @@
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
         return { x: clientX - rect.left, y: clientY - rect.top };
     }
-
-    function startDrawing(e) {
-        isDrawing = true;
-        strokes.push([]);
-        const pos = getPos(e);
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
-    }
-
-    function draw(e) {
-        if (!isDrawing) return;
-        e.preventDefault();
-        const pos = getPos(e);
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
-        strokes[strokes.length - 1].push([Math.round(pos.x), Math.round(pos.y), Date.now()]);
-    }
-
+    function startDrawing(e) { isDrawing = true; ctx.beginPath(); const pos = getPos(e); ctx.moveTo(pos.x, pos.y); }
+    function draw(e) { if (!isDrawing) return; e.preventDefault(); const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
     function stopDrawing() { isDrawing = false; }
 
     canvas.addEventListener('mousedown', startDrawing);
@@ -112,70 +156,49 @@
     canvas.addEventListener('touchmove', draw, {passive: false});
     canvas.addEventListener('touchend', stopDrawing);
 
-    function clearCanvas() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        strokes = [];
-        document.getElementById('feedback').innerText = '';
-    }
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
 
     function loadQuestion() {
         const q = questions[currentIndex];
         document.getElementById('current-q').innerText = currentIndex + 1;
-        document.getElementById('question-text').innerHTML = q.q.replace("（□）", '<span class="target">　</span>');
-        document.getElementById('check-btn').classList.remove('hidden');
-        document.getElementById('check-btn').disabled = false;
-        document.getElementById('check-btn').innerText = "判定！";
-        document.getElementById('next-btn').classList.add('hidden');
+        document.getElementById('question-text').innerHTML = q.q;
+        document.getElementById('answer-display').classList.add('hidden');
+        document.getElementById('show-btn').classList.remove('hidden');
+        document.getElementById('judge-btns').classList.add('hidden');
+        document.getElementById('canvas').classList.remove('hidden');
+        document.getElementById('clear-btn').classList.remove('hidden');
         clearCanvas();
     }
 
-    async function checkAnswer() {
-        if (strokes.length === 0) return alert("文字を書いてね！");
-        const checkBtn = document.getElementById('check-btn');
-        checkBtn.innerText = "考え中...";
-        checkBtn.disabled = true;
-
-        const url = `https://inputtools.google.com/request?itc=ja-t-i0-handwrit&app=test`;
-        try {
-            const res = await fetch(url, {
-                method: 'POST',
-                body: JSON.stringify({
-                    options: "enable_pre_space",
-                    requests: [{ writing_guide: { writing_area_width: 280, writing_area_height: 280 }, ink: strokes }]
-                })
-            });
-            const data = await res.json();
-            const candidates = data[1][0][1];
-            const isCorrect = candidates && candidates.includes(questions[currentIndex].a);
-
-            const f = document.getElementById('feedback');
-            if (isCorrect) {
-                f.innerText = "〇 せいかい！"; f.className = "correct"; score++;
-            } else {
-                f.innerText = "× ざんねん！ 正解は「" + questions[currentIndex].a + "」"; f.className = "incorrect";
-                wrongAnswers.push(questions[currentIndex]);
-            }
-            checkBtn.classList.add('hidden');
-            document.getElementById('next-btn').classList.remove('hidden');
-        } catch (e) {
-            alert("通信エラーが起きたみたい。もう一度「判定」を押してみて！");
-            checkBtn.disabled = false; checkBtn.innerText = "判定！";
-        }
+    function showAnswer() {
+        document.getElementById('answer-display').innerText = questions[currentIndex].a;
+        document.getElementById('answer-display').classList.remove('hidden');
+        document.getElementById('show-btn').classList.add('hidden');
+        document.getElementById('judge-btns').style.display = 'flex';
+        document.getElementById('judge-btns').classList.remove('hidden');
+        document.getElementById('canvas').classList.add('hidden');
+        document.getElementById('clear-btn').classList.add('hidden');
     }
 
-    function nextQuestion() {
+    function handleJudge(isCorrect) {
+        if (isCorrect) score++;
+        else wrongAnswers.push(questions[currentIndex]);
+
         currentIndex++;
         if (currentIndex < questions.length) loadQuestion();
-        else {
-            document.getElementById('quiz-view').classList.add('hidden');
-            document.getElementById('result-view').classList.remove('hidden');
-            document.getElementById('score-display').innerText = `50問中 ${score}問 正解！`;
-            const list = document.getElementById('wrong-list');
-            list.innerHTML = "<h3>復習しよう：</h3>";
-            wrongAnswers.forEach(item => {
-                list.innerHTML += `<div class="result-item">${item.q} → <b>${item.a}</b></div>`;
-            });
-        }
+        else showFinalResult();
+    }
+
+    function showFinalResult() {
+        document.getElementById('quiz-view').classList.add('hidden');
+        document.getElementById('result-view').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `50もんちゅう ${score}もん せいかい！`;
+        const list = document.getElementById('wrong-list');
+        list.innerHTML = "<h3>まちがえた かんじ：</h3>";
+        if(wrongAnswers.length === 0) list.innerHTML += "<p>ぜんぶ せいかい！すごい！</p>";
+        wrongAnswers.forEach(item => {
+            list.innerHTML += `<div class="result-item">${item.q} → <b>${item.a}</b></div>`;
+        });
     }
 
     loadQuestion();
